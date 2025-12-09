@@ -1,0 +1,35 @@
+// script.js
+
+const canvas = document.getElementById('tetris-board');
+const ctx = canvas.getContext('2d');
+const scoreElement = document.getElementById('score');
+
+// 모바일 버튼 이벤트 리스너 연결 (콘솔 로그로 작동 확인)
+document.getElementById('left').addEventListener('click', () => {
+    console.log("왼쪽 이동 버튼 클릭됨");
+    // 여기에 실제 블록 이동 로직을 구현하세요
+});
+
+document.getElementById('right').addEventListener('click', () => {
+    console.log("오른쪽 이동 버튼 클릭됨");
+    // 여기에 실제 블록 이동 로직을 구현하세요
+});
+
+document.getElementById('down').addEventListener('click', () => {
+    console.log("아래 이동 버튼 클릭됨");
+    // 여기에 실제 블록 이동 로직을 구현하세요
+});
+
+document.getElementById('rotate').addEventListener('click', () => {
+    console.log("회전 버튼 클릭됨");
+    // 여기에 실제 블록 회전 로직을 구현하세요
+});
+
+// 게임 시작 기본 함수
+function startGame() {
+    console.log("게임 시작 준비 완료!");
+    scoreElement.textContent = 0;
+    // 여기에 게임 루프와 블록 생성 로직을 구현하세요
+}
+
+startGame();
