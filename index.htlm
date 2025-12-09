@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>단일 파일 모바일 테트리스</title>
+    
+    <style>
+        /* CSS 시작 */
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #222;
+            color: white;
+            margin: 0;
+            min-height: 100vh;
+            font-family: sans-serif;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        canvas#tetris-board {
+            border: 5px solid white;
+            background-color: #000;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #start-button {
+            padding: 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* 모바일 버튼 스타일 */
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .controls button {
+            padding: 15px 15px;
+            font-size: 14px;
+            background-color: #007BFF;
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            flex-grow: 1;
+        }
+        /* CSS 종료 */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h2>점수: <span id="score">0</span></h2>
+            <h3>다음 블록:</h3>
+            <canvas id="next-block" width="80" height="80"></canvas>
+            <button id="start-button">시작 / 일시정지</button>
+        </div>
+        <canvas id="tetris-board" width="200" height="400"></canvas>
+    </div>
+    
+    <!-- 모바일 조작 버튼 -->
+    <div class="controls">
+        <button id="left">← 좌</button>
+        <button id="rotate">회전</button>
+        <button id="right">우 →</button>
+        <button id="down">↓ 하</button>
+    </div>
+
+    <script>
+        // JavaScript 시작 (위의 script.js 내용 전체)
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('tetris-board');
+            const ctx = canvas.getContext('2d');
+            const scoreDisplay = document.getElementById('score');
+            const startBtn = document.getElementById('start-button');
+            const width = 10;
+            const height = 20;
+            const cellSize = 20;
+            let score = 0;
+            let timerId;
+            let isGameOver = false;
+
+            canvas.width = width * cellSize;
+            canvas.height = height * cellSize;
+
+            const board = Array.from({ length: height }, () => Array(width).fill(0));
+
+            const theTetrominoes = [
+                [[0,width,width*2,width*3],],
+                [[1,width+1,width*2+1,width*2], [width, width+1, width+2, 2], [1,width+1,width*2+1,width*2+2], [width, width+1, width+2, width*2+2]],
+                [[0,1,width+1,width*2+1], [width, width+1, width+2, 2], [0,width,width*2,width*2+1], [width, width+1, width+2, width*2]],
+                [[0,1,width,width+1],],
+                [[0,width,width+1,width*2+1], [width+1, width+2, width*2, width*2+1], [0,width,width+1,width*2+1], [width+1, width+2, width*2, width*2+1]],
+                [[1,width,width+1,width+2], [1,width+1,width*2+1,width+2], [width,width+1,width+2,width*2+1], [1,width+1,width*2+1,0]],
+                [[width*2,width*2+1,width+1,width], [0,width,width+1,width*2+1], [width*2,width*2+1,width+1,width], [0,width,width+1,width*2+1]]
+            ];
+            const colors = ['cyan', 'blue', 'orange', 'yellow', 'green', 'purple', 'red'];
+
+            let currentPosition = 4;
+            let currentRotation = 0;
+            let random = Math.floor(Math.random()*theTetrominoes.length);
+            let current = theTetrominoes[random][currentRotation];
+            let currentColor = colors[random];
+            let nextRandom = Math.floor(Math.random()*theTetrominoes.length);
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                board.forEach((row, y) => {
+                    row.forEach((cell, x) => {
+                        if (cell > 0) {
+                            ctx.fillStyle = colors[cell - 1];
+                            ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                            ctx.strokeStyle = '#333';
+                            ctx.lineWidth = 1;
+                            ctx.strokeRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                        }
+                    });
+                });
+
+                if (!isGameOver) {
+                    current.forEach(index => {
+                        const x = (currentPosition % width + (index % width)) * cellSize;
+                        const y = (Math.floor(currentPosition / width) + Math.floor(index / width)) * cellSize;
+                        ctx.fillStyle = currentColor;
+                        ctx.fillRect(x, y, cellSize, cellSize);
+                        ctx.strokeStyle = '#333';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(x, y, cellSize, cellSize);
+                    });
+                }
+            }
+
+            function moveDown() {
+                currentPosition += width;
+                if (checkCollision()) {
+                    currentPosition -= width;
+                    freeze();
+                }
+                draw();
+            }
+
+            function checkCollision() {
+                for (let i = 0; i < current.length; i++) {
+                    const index = current[i] + currentPosition;
+                    const x = index % width;
+                    const y = Math.floor(index / width);
+                    if (y >= height || x < 0 || x >= width || (y >= 0 && board[y][x] > 0)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            function freeze() {
+                current.forEach(index => {
+                    const x = (currentPosition % width + (index % width));
+                    const y = (Math.floor(currentPosition / width) + Math.floor(index / width));
+                    if (y >= 0 && y < height && x >= 0 && x < width) {
+                        board[y][x] = colors.indexOf(currentColor) + 1;
+                    }
+                });
+                checkRows();
+                random = nextRandom;
+                nextRandom = Math.floor(Math.random() * theTetrominoes.length);
+                currentRotation = 0;
+                current = theTetrominoes[random][currentRotation];
+                currentColor = colors[random];
+                currentPosition = 4;
+                if (checkCollision()) {
+                    gameOver();
+                }
+            }
+
+            function move(dir) {
+                const originalPosition = currentPosition;
+                currentPosition += dir;
+                if (current.some(index => (currentPosition % width + (index % width)) < 0 || (currentPosition % width + (index % width)) >= width)) {
+                    currentPosition = originalPosition;
+                }
+                if (checkCollision()) {
+                     currentPosition = originalPosition;
+                }
+                draw();
+            }
+
+            function rotate() {
+                const originalRotation = currentRotation;
+                currentRotation = (currentRotation + 1) % (theTetrominoes[random].length || 1);
+                current = theTetrominoes[random][currentRotation];
+                if (checkCollision()) {
+                    currentRotation = originalRotation;
+                    current = theTetrominoes[random][currentRotation];
+                }
+                draw();
+            }
+
+            function checkRows() {
+                for (let i = 0; i < height; i++) {
+                    const rowIsFull = board[i].every(cell => cell > 0);
+                    if (rowIsFull) {
+                        board.splice(i, 1);
+                        board.unshift(Array(width).fill(0));
+                        score += 10;
+                        scoreDisplay.innerHTML = score;
+                    }
+                }
+            }
+
+            function gameOver() {
+                isGameOver = true;
+                clearInterval(timerId);
+                startBtn.disabled = true; // 게임 오버 시 버튼 비활성화
+                scoreDisplay.innerHTML += ' (게임 오버)';
+            }
+
+            startBtn.addEventListener('click', () => {
+                if (timerId) {
+                    clearInterval(timerId);
+                    timerId = null;
+                } else {
+                    draw();
+                    timerId = setInterval(moveDown, 800); // 하강 속도 조절 가능
+                }
+            });
+
+            // 모바일 조작 버튼 연결
+            document.getElementById('left').addEventListener('click', () => {
+                if (timerId && !isGameOver) move(-1);
+            });
+            document.getElementById('right').addEventListener('click', () => {
+                if (timerId && !isGameOver) move(1);
+            });
+            document.getElementById('down').addEventListener('click', () => {
+                if (timerId && !isGameOver) moveDown();
+            });
+            document.getElementById('rotate').addEventListener('click', () => {
+                if (timerId && !isGameOver) rotate();
+            });
+        });
+        // JavaScript 종료
+    </script>
+</body>
+</html>
